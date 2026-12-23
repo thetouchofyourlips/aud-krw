@@ -15,6 +15,11 @@
   main { max-width:860px; margin:0 auto; }
   h1 { font-size:16px; margin:0 0 8px; }
   .chart-box { height:520px; }
+  .chart-box[hidden] { display:none; }
+  button { margin:8px 0 0; padding:8px 14px; font:inherit; font-size:13px; color:var(--ink);
+           background:var(--bg); border:1px solid var(--line); border-radius:8px; cursor:pointer; }
+  h2 { font-size:15px; margin:24px 0 8px; }
+  #result { font-size:18px; color:var(--ink); font-weight:700; }
   #info { margin-bottom:8px; }
   .calc { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
   label { font-size:13px; color:var(--sub); }
@@ -27,10 +32,11 @@
 </head>
 <body>
 <main>
-  <h1>호주달러(AUD) → 원(KRW) · v3</h1>
+  <h1>호주달러(AUD) → 원(KRW) · v4</h1>
   <div id="info" class="tradingview-widget-container">
     <div class="tradingview-widget-container__widget"></div>
   </div>
+  <button id="toggle" type="button">그래프 가리기</button>
   <div class="chart-box">
     <div id="chart" class="tradingview-widget-container" style="height:100%;width:100%">
       <div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>
@@ -42,6 +48,14 @@
     <label>원 (₩)<input id="krw" type="text" inputmode="decimal"></label>
   </div>
   <p id="status">환율을 불러오는 중…</p>
+
+  <h2>실제로 받는 원화 계산</h2>
+  <div class="calc">
+    <label>송금 앱·은행의 환율 (A$1당 ₩)<input id="myRate" type="text" inputmode="decimal"></label>
+    <label>송금 수수료 (A$)<input id="fee" type="text" inputmode="decimal" value="0"></label>
+  </div>
+  <p id="result"></p>
+  <p id="diff">위 호주달러 금액 기준이에요. 앱에 표시된 환율을 입력하세요.</p>
   <p>차트: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> ·
      계산기: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a><br>
      시장 환율이라 은행·송금 앱의 실제 환율(수수료 포함)과는 달라요.</p>
@@ -67,6 +81,19 @@
     withdateranges: true, hide_volume: true, allow_symbol_change: false
   });
 
+  // 그래프 가리기 / 보기 (선택을 기억)
+  const toggle = document.getElementById('toggle');
+  const box = document.querySelector('.chart-box');
+  function setHidden(hidden) {
+    box.hidden = hidden;
+    toggle.textContent = hidden ? '그래프 보기' : '그래프 가리기';
+  }
+  try { setHidden(localStorage.getItem('hideChart') === '1'); } catch (e) {}
+  toggle.addEventListener('click', () => {
+    setHidden(!box.hidden);
+    try { localStorage.setItem('hideChart', box.hidden ? '1' : '0'); } catch (e) {}
+  });
+
   // 계산기 (하루 1번 갱신되는 무료 환율)
   const aud = document.getElementById('aud');
   const krw = document.getElementById('krw');
@@ -76,6 +103,24 @@
 
   const read = el => parseFloat(el.value.replace(/,/g, ''));
   const format = (n, digits) => n.toLocaleString('ko-KR', { maximumFractionDigits: digits });
+
+  const myRate = document.getElementById('myRate');
+  const fee = document.getElementById('fee');
+  function received() {
+    const result = document.getElementById('result');
+    const diff = document.getElementById('diff');
+    const amount = read(aud), r = read(myRate), f = read(fee) || 0;
+    if (!(r > 0) || !(amount > f)) {
+      result.textContent = '';
+      diff.textContent = '위 호주달러 금액 기준이에요. 앱에 표시된 환율을 입력하세요.';
+      return;
+    }
+    const got = (amount - f) * r;
+    result.textContent = `받는 금액 약 ₩${format(got, 0)}`;
+    if (!rate) { diff.textContent = ''; return; }
+    const gap = amount * rate - got;
+    diff.textContent = `시장 환율보다 약 ₩${format(Math.abs(gap), 0)} ${gap >= 0 ? '적어요' : '많아요'}.`;
+  }
 
   function convert(from) {
     last = from;
@@ -95,13 +140,16 @@
       const date = new Date(data.time_last_update_unix * 1000).toLocaleString('ko-KR');
       status.textContent = `계산기 기준: A$1 = ₩${format(rate, 2)} (${date} 갱신)`;
       convert(last);
+      received();
     } catch (e) {
       status.textContent = '계산기 환율을 불러오지 못했어요. 페이지를 새로고침해 주세요.';
     }
   }
 
-  aud.addEventListener('input', () => convert(aud));
-  krw.addEventListener('input', () => convert(krw));
+  aud.addEventListener('input', () => { convert(aud); received(); });
+  krw.addEventListener('input', () => { convert(krw); received(); });
+  myRate.addEventListener('input', received);
+  fee.addEventListener('input', received);
   load();
   setInterval(load, 60 * 60 * 1000);
 </script>
