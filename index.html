@@ -27,7 +27,7 @@
 </head>
 <body>
 <main>
-  <h1>호주달러(AUD) → 원(KRW)</h1>
+  <h1>호주달러(AUD) → 원(KRW) · v3</h1>
   <div id="info" class="tradingview-widget-container">
     <div class="tradingview-widget-container__widget"></div>
   </div>
@@ -62,7 +62,7 @@
     colorTheme: theme, isTransparent: true
   });
   widget('chart', 'advanced-chart', {
-    symbol: 'FX_IDC:AUDKRW', autosize: true, interval: '15',
+    symbol: 'FX_IDC:AUDKRW', width: '100%', height: 520, interval: '15',
     timezone: 'Australia/Sydney', theme, style: '1', locale: 'kr',
     withdateranges: true, hide_volume: true, allow_symbol_change: false
   });
