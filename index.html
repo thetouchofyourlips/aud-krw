@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>호주달러 ↔ 원 환율</title>
+<style>
+  :root { color-scheme: light; --bg:#ffffff; --ink:#14213d; --sub:#5d6678; --line:#d9dee8; --accent:#00665e; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --bg:#191919; --ink:#eef1f6; --sub:#a3abba; --line:#373c46; --accent:#5cc8b8; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--ink);
+         font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  main { max-width:860px; margin:0 auto; }
+  h1 { font-size:16px; margin:0 0 8px; }
+  #chart { height:520px; }
+  #info { min-height:180px; margin-bottom:8px; }
+  .calc { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+  label { font-size:13px; color:var(--sub); }
+  input { width:100%; margin-top:4px; padding:10px; font-size:20px; color:var(--ink);
+          background:var(--bg); border:1px solid var(--line); border-radius:8px; }
+  input:focus { outline:2px solid var(--accent); outline-offset:1px; }
+  p { font-size:12px; color:var(--sub); margin:8px 0 0; line-height:1.6; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>호주달러(AUD) → 원(KRW)</h1>
+  <div id="info" class="tradingview-widget-container">
+    <div class="tradingview-widget-container__widget"></div>
+  </div>
+  <div id="chart" class="tradingview-widget-container">
+    <div class="tradingview-widget-container__widget" style="height:100%"></div>
+  </div>
+
+  <div class="calc">
+    <label>호주달러 (A$)<input id="aud" type="text" inputmode="decimal" value="100"></label>
+    <label>원 (₩)<input id="krw" type="text" inputmode="decimal"></label>
+  </div>
+  <p id="status">환율을 불러오는 중…</p>
+  <p>차트: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> ·
+     계산기: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a><br>
+     시장 환율이라 은행·송금 앱의 실제 환율(수수료 포함)과는 달라요.</p>
+</main>
+
+<script>
+  // TradingView 위젯: 상단 시세 요약 + 상세 차트
+  const theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  function widget(id, name, options) {
+    const s = document.createElement('script');
+    s.src = `https://s3.tradingview.com/external-embedding/embed-widget-${name}.js`;
+    s.async = true;
+    s.textContent = JSON.stringify(options);
+    document.getElementById(id).appendChild(s);
+  }
+  widget('info', 'symbol-info', {
+    symbol: 'FX_IDC:AUDKRW', width: '100%', locale: 'kr',
+    colorTheme: theme, isTransparent: true
+  });
+  widget('chart', 'advanced-chart', {
+    symbol: 'FX_IDC:AUDKRW', autosize: true, interval: '15',
+    timezone: 'Australia/Sydney', theme, style: '1', locale: 'kr',
+    withdateranges: true, allow_symbol_change: false
+  });
+
+  // 계산기 (하루 1번 갱신되는 무료 환율)
+  const aud = document.getElementById('aud');
+  const krw = document.getElementById('krw');
+  const status = document.getElementById('status');
+  let rate = null;
+  let last = aud;
+
+  const read = el => parseFloat(el.value.replace(/,/g, ''));
+  const format = (n, digits) => n.toLocaleString('ko-KR', { maximumFractionDigits: digits });
+
+  function convert(from) {
+    last = from;
+    if (!rate) return;
+    const to = from === aud ? krw : aud;
+    const n = read(from);
+    if (Number.isNaN(n)) { to.value = ''; return; }
+    to.value = from === aud ? format(n * rate, 0) : format(n / rate, 2);
+  }
+
+  async function load() {
+    try {
+      const res = await fetch('https://open.er-api.com/v6/latest/AUD');
+      const data = await res.json();
+      if (data.result !== 'success') throw new Error('rate error');
+      rate = data.rates.KRW;
+      const date = new Date(data.time_last_update_unix * 1000).toLocaleString('ko-KR');
+      status.textContent = `계산기 기준: A$1 = ₩${format(rate, 2)} (${date} 갱신)`;
+      convert(last);
+    } catch (e) {
+      status.textContent = '계산기 환율을 불러오지 못했어요. 페이지를 새로고침해 주세요.';
+    }
+  }
+
+  aud.addEventListener('input', () => convert(aud));
+  krw.addEventListener('input', () => convert(krw));
+  load();
+  setInterval(load, 60 * 60 * 1000);
+</script>
+</body>
+</html>
