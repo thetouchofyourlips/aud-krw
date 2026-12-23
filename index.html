@@ -14,8 +14,8 @@
          font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
   main { max-width:860px; margin:0 auto; }
   h1 { font-size:16px; margin:0 0 8px; }
-  #chart { height:520px; }
-  #info { min-height:180px; margin-bottom:8px; }
+  .chart-box { height:520px; }
+  #info { margin-bottom:8px; }
   .calc { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
   label { font-size:13px; color:var(--sub); }
   input { width:100%; margin-top:4px; padding:10px; font-size:20px; color:var(--ink);
@@ -31,8 +31,10 @@
   <div id="info" class="tradingview-widget-container">
     <div class="tradingview-widget-container__widget"></div>
   </div>
-  <div id="chart" class="tradingview-widget-container">
-    <div class="tradingview-widget-container__widget" style="height:100%"></div>
+  <div class="chart-box">
+    <div id="chart" class="tradingview-widget-container" style="height:100%;width:100%">
+      <div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>
+    </div>
   </div>
 
   <div class="calc">
@@ -55,14 +57,14 @@
     s.textContent = JSON.stringify(options);
     document.getElementById(id).appendChild(s);
   }
-  widget('info', 'symbol-info', {
+  widget('info', 'single-quote', {
     symbol: 'FX_IDC:AUDKRW', width: '100%', locale: 'kr',
     colorTheme: theme, isTransparent: true
   });
   widget('chart', 'advanced-chart', {
     symbol: 'FX_IDC:AUDKRW', autosize: true, interval: '15',
     timezone: 'Australia/Sydney', theme, style: '1', locale: 'kr',
-    withdateranges: true, allow_symbol_change: false
+    withdateranges: true, hide_volume: true, allow_symbol_change: false
   });
 
   // 계산기 (하루 1번 갱신되는 무료 환율)
